@@ -96,28 +96,18 @@ services:
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - no_proxy=127.0.0.1,localhost
-    # user: "0:0" is DELIBERATE for
-    # the start wrapper only, same
-    # shape as PostgreSQL Exporter:
-    # the wrapper must seed the two
-    # config files into the TOS data
-    # folder (which a root-owned
-    # folder would make unwritable
-    # for the image's nobody user)
-    # and chown that folder to uid
-    # 65534, then it drops privileges
-    # with setpriv and the exporter
-    # itself runs as the unprivileged
-    # nobody user uid/gid 65534 (the
-    # official image's own user). No
+    # user: "65534:65534" (nobody, the
+    # official image's own user): the
+    # wrapper now runs as nobody
+    # directly, seeds the two config
+    # files into the TOS data folder
+    # as nobody, and the exporter
+    # itself runs as nobody. No
     # privileged mode, host networking
     # or device access is needed (9104
     # is above the privileged port
-    # range). This root-start reason
-    # is disclosed in the .lang in all
-    # 26 languages and in the
-    # submission Remarks.
-    user: "0:0"
+    # range).
+    user: "65534:65534"
     # No fixed default credential
     # protects this app and none can
     # be generated: basic auth needs a
@@ -198,8 +188,7 @@ services:
         EOF
           chmod 600 /data/web.yml
         fi
-        chown -R 65534:65534 /data
-        exec setpriv --reuid=65534 --regid=65534 --clear-groups /bin/mysqld_exporter --config.my-cnf=/data/mysqld-exporter.cnf --web.config.file=/data/web.yml --web.listen-address=:9104 --log.level=warn
+        exec /bin/mysqld_exporter --config.my-cnf=/data/mysqld-exporter.cnf --web.config.file=/data/web.yml --web.listen-address=:9104 --log.level=warn
     # Healthcheck sends a plain HTTP
     # request to the landing page with
     # BusyBox nc and requires an HTTP
